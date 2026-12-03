@@ -1,7 +1,8 @@
 """Generate the prompt pack for the image model from the scene file.
 
 usage: python prompts.py <scene.yaml> <out.md> [--photos "front: photo1.jpg; window wall: photo2.jpg"]
-Writes system instructions, the day prompt (step 4), the night prompt (step 6) and the
+Writes system instructions, the day prompt (step 4), an optional night prompt (step 6 makes
+the night in Blender by default) and the
 fix-prompt template. The object inventory with counts comes from the scene file, so nothing
 is forgotten and the counts stay stable.
 """
@@ -79,7 +80,10 @@ Background: {bg_words}. Landscape image, the whole {'room' if kind == 'indoor' e
 If the result is close but one thing is off, do not regenerate: use a fix prompt (below) on the
 result, one fix at a time.
 
-## Step 6: night prompt (edit the approved day image; attach only that image)
+## Optional: image-model night (step 6 normally makes the night in Blender from the day image)
+
+Use this only if the night must be fully repainted. Edit the approved day image; attach only
+that image.
 
 ```
 Edit this image: make it night. Keep everything else identical: camera, framing, every object,

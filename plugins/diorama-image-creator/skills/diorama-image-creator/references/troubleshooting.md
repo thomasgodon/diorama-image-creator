@@ -23,8 +23,20 @@
   keypoint fit and `--same-frame`. With `deliver.py --crop` the sides are cropped instead of
   padding top/bottom.
 - **"the render must be the RGBA render_day.png"**: pass `render_day.png`, not `_view.png`.
-- **Night image drifted from the day image**: that is why step 7 aligns the night image on its
-  own. If it drifted a lot (objects moved), ask for a new night image instead.
+- **Image-model night drifted from the day image** (only with the optional image-model night):
+  that is why it gets its own alignment. If it drifted a lot, use the Blender night instead.
+
+## Night image (`night.py`)
+
+- **Too bright / too dark**: `--target` (default 0.035; 0.02 dark .. 0.06 light).
+- **Too colourful / too grey**: `--sat` (default 0.7).
+- **Blocky shapes of the Blender shadows show**: raise `--blur` (e.g. 24).
+- **The day's sun shadows are still visible**: expected, the day image is relit, not repainted.
+  If it bothers the user, fix the day image ("soft overcast daylight, no hard shadows") or use
+  the optional image-model night.
+- **The background next to the room looks wrong**: the room is found by its silhouette on a
+  plain background; fix the day image's background.
+- **"missing render_night.png"**: `render.py <scene> work night` (after a camera fit: again).
 - After any new generated image, only `deliver` + `align` + `light_passes` need to run again:
   minutes, no Blender — unless the camera fit changed (then re-render `day` + `passes`).
 

@@ -11,14 +11,15 @@ Makes four aligned images of **one room** (a close-up of part of it is just anot
 |---|---|
 | `day.webp` | generated day image, lights off |
 | `day_on.webp` | the same with every light on (subtle by day) |
-| `night.webp` | generated night image, lights off |
+| `night.webp` | the day image relit to night in Blender, lights off |
 | `night_on.webp` | the same with every light on |
 | `passes/<day\|night>/light_<switch>.webp` + `lights.json` | one additive light layer per switch, for apps that switch lamps individually |
 
 **Why this split.** Image models cannot hold a real layout from text, and they repaint lighting
 differently every time, so: Blender owns the geometry and the light, the image model owns
 only the look. Every light layer is computed from Blender and warped onto the generated image,
-so switching a lamp never makes the picture jump.
+so switching a lamp never makes the picture jump. The night image is the day image relit in
+Blender, so day and night are the same drawing.
 
 The scripts live in `scripts/` next to this file. Run them with the Python that passed the
 prerequisite check. Keep everything for one room in one **project folder** the user chooses
@@ -33,7 +34,7 @@ The `references/` files are only needed from step 2 on.
 - **Show, don't describe.** Every render, overlay or result is shown as an image (read the PNG
   so you can see it, and tell the user its full path). Users judge pictures, not parameters.
 - **One question at a time**, with a proposed default where one makes sense.
-- **Gates.** Steps 2, 3, 5 and 7 end with "is this right?". Loop until the user approves; never
+- **Gates.** Steps 2, 3, 5, 6 and 7 end with "is this right?". Loop until the user approves; never
   move on by assumption. If they give feedback, change the scene and re-render.
 - **Never invent geometry.** Anything not measured, drawn on a plan, or visible in a photo is
   asked. A guessed position ends up in every image.
@@ -92,7 +93,8 @@ python scripts/render.py scene.yaml work day --samples 32     # quick look, ~30 
 Show `work/render_day_view.png`. For "where is what" questions also show
 `python scripts/scene.py label scene.yaml work/export work/render_day_view.png work/labels.png --objects`.
 Loop on the user's feedback (missing objects, wrong place, camera angle, cut height) until
-they approve. Then render the final reference: `render.py scene.yaml work day` (128 samples).
+they approve. Then render the final references: `render.py scene.yaml work day` (128 samples;
+the image model gets this one) and `render.py scene.yaml work night` (used in step 6).
 
 ## Step 3 — lights (loop)
 
@@ -144,7 +146,7 @@ Blender side to the image**, not the other way round:
    write `work/keypoints.json` as `[{"name", "p": [x, y, z], "px": [u, v]}]`;
 3. `python scripts/fit_camera.py scene.yaml work/day.png work/keypoints.json work/fit.png`
    writes `scene.fit.json` (camera + proportions); check `work/fit.png`;
-4. re-render `day` and `passes` (they now use the fit), then `align.py ... --same-frame`.
+4. re-render `day`, `night` and `passes` (they now use the fit), then `align.py ... --same-frame`.
 If the image model really moved or dropped an object, either fix the scene (it was right in
 the image) or give the user a fix prompt (it was right in the scene) — ask which.
 
@@ -156,23 +158,35 @@ Show `out/day_on.webp` and, when asked, `out/passes/day/preview_<switch>.png`. T
 `--gain <switch>=F` (or `lamp=` / `window=` for all), `--strength F` for the baked image.
 Loop until approved.
 
-## Step 6 — the night prompt
+## Step 6 — the night image (Blender)
 
-Give the night prompt from `out/prompts.md`; the user attaches **only the approved day
-image** (the raw generated file, not the delivered one). If you still know where that file is,
-say which file to attach. Ask for the result.
+The night is made from the approved day image, not by the image model: the day image is
+relit with the ratio of the Blender night and day renders (warped on with the day alignment,
+blurred so only the light changes), then graded darker and cooler. Nothing is repainted, so
+day and night line up pixel for pixel and nothing can drift between them.
+```
+python scripts/night.py work work/day.png work/align_day.npz work/night.png
+```
+Show `work/night.png`. Loop until approved: `--target` sets the room's brightness (default
+0.035; 0.02 dark .. 0.06 light), `--sat` the colour (default 0.7), `--blur` how soft the light
+change is (default 14; raise it if shapes of the Blender shadows show).
 
-## Step 7 — align and light the night image
+**Optional: image-model night.** Only if the user wants the night fully repainted (e.g. strong
+sun shadows in the day image that must disappear): give the night prompt from
+`out/prompts.md`; the user attaches **only the approved day image** (the raw generated file).
+Then `deliver.py` the result to `work/night.png` and align it on its own
+(`align.py work/render_day.png work/night.png work/align_night.npz work/align_night.png`,
+`--same-frame` with a fit); use `align_night.npz` in step 7.
+
+## Step 7 — light the night image
 
 ```
-python scripts/deliver.py scene.yaml <generated night> work/night.png
-python scripts/align.py work/render_day.png work/night.png work/align_night.npz work/align_night.png
-python scripts/light_passes.py work work/night.png work/align_night.npz out --name night --day work/day.png
+python scripts/light_passes.py work work/night.png work/align_day.npz out --name night --day work/day.png
 ```
-(Add `--same-frame` to align when a fit was used.) The night image gets its own alignment: the
-image model shifts things slightly between day and night. `--day` takes the surface colours
-from the day image (the night one is too dark to read them). Show `out/night_on.webp`; loop
-on gains until approved.
+The Blender night has the day image's pixels, so it reuses the day alignment (with an
+image-model night: `work/align_night.npz`). `--day` takes the surface colours from the day
+image (the night one is too dark to read them). Show `out/night_on.webp`; loop on gains until
+approved.
 
 **What good looks like** (judge it yourself before showing): warm pools of light around each
 lamp that fade out, surfaces keep their texture and colour, nothing burnt to flat white, dark

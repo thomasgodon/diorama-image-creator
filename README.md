@@ -23,11 +23,13 @@ can light each lamp on its own.
    ChatGPT, ...) with the Blender render + your photos.
 6. **Align + light the day image**: the Blender model is aligned (and if needed re-fitted) to
    the generated image, and the lights are laid onto it.
-7. **Night prompt** → **align + light the night image**.
+7. **Night in Blender**: the approved day image is relit to night with the Blender night/day
+   renders (no second image-model run), then the lights are laid onto it. An image-model night
+   stays available as an option.
 
 Blender owns the geometry and the light; the image model only owns the look. Because the
-lights come from Blender, all four images line up and switching a lamp never makes the
-picture jump. If a generated image drifts from the real layout, the skill writes a targeted
+lights come from Blender and the night is the relit day image, all four images line up and
+switching a lamp or going from day to night never makes the picture jump. If a generated image drifts from the real layout, the skill writes a targeted
 fix prompt.
 
 Nothing is uploaded anywhere: you run the image model yourself.
