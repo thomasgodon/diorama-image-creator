@@ -1,0 +1,12 @@
+{
+  "name": "diorama-image-creator",
+  "version": "0.1.0",
+  "description": "Turn a real room or garden into aligned stylised 3D diorama images (day, day+lights, night, night+lights, per-switch light layers) with Blender and your own image model.",
+  "author": {
+    "name": "thomasgodon"
+  },
+  "homepage": "https://github.com/thomasgodon/diorama-image-creator",
+  "repository": "https://github.com/thomasgodon/diorama-image-creator",
+  "license": "MIT",
+  "keywords": ["blender", "diorama", "3d", "image", "smart-home", "dashboard", "gemini"]
+}

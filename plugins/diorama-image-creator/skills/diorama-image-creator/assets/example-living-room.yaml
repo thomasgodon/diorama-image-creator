@@ -1,0 +1,51 @@
+# Example: a fictional 5 x 4 m living room as a cut-away diorama.
+# Axes: metres, X = along the window wall (left -> right), Y = into the room (front -> back), Z up.
+# The camera stands at the front (low Y) looking in; front and right walls are cut low.
+meta:
+  name: living room
+  kind: indoor            # indoor | outdoor
+  notes: "X = window wall left->right, Y = front->back, origin = front-left inside corner"
+output: {width: 2560, height: 1600, background: "#12121b"}
+camera: {az: 20, el: 38, fov: 32}
+style: >-
+  a lightly stylised 3D miniature diorama of a cosy Scandinavian living room, soft global
+  illumination, clean premium smart-home app look
+
+materials:
+  sofa: {like: fabric, color: "#6d7a86"}
+  rug: {color: "#c9b9a0"}
+  walnut: {like: wood, color: "#5a3d28"}
+
+objects:
+  # shell: floor slab, walls (back + left full height, front + right cut low)
+  - {name: floor, type: prism, polygon: [[-0.15, -0.15], [5.15, -0.15], [5.15, 4.15], [-0.15, 4.15]], z: [-0.12, 0], material: oak, region: floor}
+  - name: back wall
+    type: wall
+    from: [-0.15, 4.075]
+    to: [5.15, 4.075]
+    h: 2.6
+    openings:
+      - {at: 1.6, w: 1.6, z0: 0.6, z1: 2.2, lit_by: window}
+      - {at: 3.9, w: 1.2, z0: 0.6, z1: 2.2, lit_by: window}
+  - {name: left wall, type: wall, from: [-0.075, -0.15], to: [-0.075, 4.15], h: 2.6}
+  - {name: front wall, type: wall, from: [-0.15, -0.075], to: [5.15, -0.075], h: 0.5, top: cut}
+  - {name: right wall, type: wall, from: [5.075, -0.15], to: [5.075, 4.15], h: 0.9, top: cut, openings: [{at: 2.8, w: 0.9, z0: 0, z1: 2.1, glass: false}]}
+  # furniture
+  - {name: rug, type: box, at: [2.4, 2.0, 0], size: [2.4, 1.7, 0.02], material: rug, region: seating area}
+  - {name: sofa seat, type: box, at: [2.4, 3.45, 0], size: [2.2, 0.9, 0.42], material: sofa, region: seating area, describe: "a three-seat sofa in blue-grey woven fabric"}
+  - {name: sofa back, type: box, at: [2.4, 3.8, 0.42], size: [2.2, 0.2, 0.4], material: sofa, region: seating area}
+  - {name: coffee table, type: box, at: [2.4, 2.1, 0], size: [1.1, 0.6, 0.4], material: walnut, region: seating area, describe: "low walnut coffee table"}
+  - {name: armchair, type: box, at: [0.8, 1.6, 0], size: [0.8, 0.8, 0.45], rot: 30, material: leather, region: seating area}
+  - {name: sideboard, type: box, at: [0.35, 3.0, 0], size: [0.45, 1.6, 0.7], material: white, region: left wall, describe: "white low sideboard with 3 doors"}
+  - {name: floor lamp, type: cylinder, at: [4.4, 3.6, 0], r: 0.03, h: 1.6, material: black, region: right corner}
+  - {name: plant pot, type: cylinder, at: [4.5, 0.7, 0], r: 0.22, h: 0.4, material: concrete, region: right corner}
+  - {name: plant, type: plant, kind: shrub, at: [4.5, 0.7], h: 1.1, r: 0.4, region: right corner}
+  - {name: book, type: box, at: [0.35, 2.5, 0.7], size: [0.25, 0.04, 0.3], material: rug, repeat: {n: 5, step: [0, 0.06]}, region: left wall}
+
+lights:
+  - {name: ceiling spot, switch: spots, kind: down, at: [1.5, 1.5, 2.55], power: 30}
+  - {name: ceiling spot, switch: spots, kind: down, at: [3.3, 1.5, 2.55], power: 30}
+  - {name: ceiling spot, switch: spots, kind: down, at: [1.5, 3.0, 2.55], power: 30}
+  - {name: ceiling spot, switch: spots, kind: down, at: [3.3, 3.0, 2.55], power: 30}
+  - {name: floor lamp, switch: floor_lamp, kind: point, at: [4.4, 3.6, 1.65], power: 25}
+  - {name: sideboard lamp, switch: sideboard_lamp, kind: point, at: [0.35, 3.5, 0.95], power: 10, color: warm}

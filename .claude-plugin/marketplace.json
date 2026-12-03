@@ -1,0 +1,16 @@
+{
+  "name": "diorama-image-creator",
+  "owner": {
+    "name": "thomasgodon"
+  },
+  "metadata": {
+    "description": "Stylised 3D diorama images of your own rooms and gardens"
+  },
+  "plugins": [
+    {
+      "name": "diorama-image-creator",
+      "source": "./plugins/diorama-image-creator",
+      "description": "Turn a real room or garden into aligned stylised 3D diorama images (day, day+lights, night, night+lights, per-switch light layers) with Blender and your own image model."
+    }
+  ]
+}

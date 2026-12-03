@@ -1,0 +1,210 @@
+---
+name: diorama-image-creator
+description: Turn one real room, floor, garden or terrace into a set of matching stylised 3D "miniature diorama" images — day, day with lights on, night, night with lights on — plus one light layer per switch. Geometry comes from a measured Blender block model, the look from an image model the user runs (Gemini or similar), and the lights are rendered in Blender and laid onto the generated images so all four line up pixel for pixel. Use this skill whenever someone wants a 3D/isometric/cut-away/diorama/miniature picture of their own home, room, apartment, office or garden — for a wall panel, tablet dashboard, smart-home app, Home Assistant picture-elements card, portfolio or poster — or wants day/night or lights-on/lights-off versions of such an image, or has an AI-generated image of their room that drifted from the real layout and needs a corrective prompt. Trigger even when they don't say "diorama" (e.g. "make a 3D picture of my living room for my tablet", "isometric render of our garden with the lamps on").
+---
+
+# Diorama image creator
+
+Makes four aligned images of **one room** (a close-up of part of it is just another room/run):
+
+| file | what |
+|---|---|
+| `day.webp` | generated day image, lights off |
+| `day_on.webp` | the same with every light on (subtle by day) |
+| `night.webp` | generated night image, lights off |
+| `night_on.webp` | the same with every light on |
+| `passes/<day\|night>/light_<switch>.webp` + `lights.json` | one additive light layer per switch, for apps that switch lamps individually |
+
+**Why this split.** Image models cannot hold a real layout from text, and they repaint lighting
+differently every time, so: Blender owns the geometry and the light, the image model owns
+only the look. Every light layer is computed from Blender and warped onto the generated image,
+so switching a lamp never makes the picture jump.
+
+The scripts live in `scripts/` next to this file. Run them with the Python that passed the
+prerequisite check. Keep everything for one room in one **project folder** the user chooses
+(default: `./diorama/<room-name>/`): `scene.yaml`, `work/` (renders, alignment), `out/`
+(deliverables), `input/` (plans, photos, generated images). The commands below are written
+relative to the project folder, and `scripts/` stands for this skill's `scripts/` folder:
+expand both to absolute paths when you run them (then the working directory does not matter).
+The `references/` files are only needed from step 2 on.
+
+## How to work with the user
+
+- **Show, don't describe.** Every render, overlay or result is shown as an image (read the PNG
+  so you can see it, and tell the user its full path). Users judge pictures, not parameters.
+- **One question at a time**, with a proposed default where one makes sense.
+- **Gates.** Steps 2, 3, 5 and 7 end with "is this right?". Loop until the user approves; never
+  move on by assumption. If they give feedback, change the scene and re-render.
+- **Never invent geometry.** Anything not measured, drawn on a plan, or visible in a photo is
+  asked. A guessed position ends up in every image.
+- **Privacy.** You never upload anything. When asking for photos (step 1b), and once more at
+  step 4, remind the user to crop or blur faces, number plates, house numbers and documents in
+  photos that go to the image model.
+- **State lives in the files.** `scene.yaml` is the single source of truth; a later session can
+  continue from it. Tell the user which step they are at when you stop.
+
+## Step 1 — prerequisites
+
+```
+python scripts/check_prereqs.py --gpu
+```
+Needs Python 3.9+, numpy, pillow, opencv-python-headless, pyyaml, Blender 4.2+ (free). A GPU is
+optional (CPU works, renders take minutes instead of seconds). The image model is the user's
+own (Gemini, ChatGPT, Midjourney edit, ...): it must accept an input image plus text.
+If something is missing, give the install command it prints and stop until it is fixed.
+
+## Step 1b — gather information
+
+Goal: enough to place every visible object with its real size. Skip whatever the request
+already answered. Ask the rest one at a time, proposing a default, in this order:
+
+0. **Project folder** (default `./diorama/<room-name>/`); create `input/`, `work/`, `out/`.
+1. **Which room**, indoor or outdoor, and what the image is for (screen size → output
+   width/height, default 2560x1600 landscape; background colour, default near-black `#12121b`).
+   Defaults can be proposed together in one question ("2560x1600, dark background — OK?").
+2. **A floor plan** with dimensions (photo of a drawing, PDF, sketch with numbers). Without
+   one, ask for wall lengths and a sketch.
+3. **Photos**: one from roughly where the camera should stand, plus one per wall/side. Ask for
+   them already cleaned (faces, number plates, house numbers, documents cropped or blurred):
+   they may later go to the image model. Save them in `input/`.
+4. **Heights**: ceiling, windows (sill and top), doors, big furniture.
+5. **Camera**: which side to look from and how high (propose: from the open side, ~35-40°
+   down). For indoor rooms, the walls on the camera side are cut low (a cut-away).
+6. **Style** in words (default: "lightly stylised 3D miniature diorama, soft global
+   illumination, premium smart-home app look").
+
+**When is it enough?** You can write every object as a line in `scene.yaml` with a position
+and size you can justify from the plan, the photos or the user's answer. List what you still
+cannot place and ask about exactly those; small decoration that will not read at diorama scale
+can be left to the image model (say so). Then summarise the room in a few lines and confirm.
+
+## Step 2 — the Blender block model (loop)
+
+Write `scene.yaml` (format: `references/scene-schema.md`; example:
+`assets/example-living-room.yaml`). Put the origin at a room corner and write the axis
+convention in `meta.notes`. Give objects a `region` (used for the prompt inventory) and a
+`describe` for anything with a distinctive look.
+
+```
+python scripts/scene.py check scene.yaml
+python scripts/render.py scene.yaml work day --samples 32     # quick look, ~30 s on a GPU
+```
+Show `work/render_day_view.png`. For "where is what" questions also show
+`python scripts/scene.py label scene.yaml work/export work/render_day_view.png work/labels.png --objects`.
+Loop on the user's feedback (missing objects, wrong place, camera angle, cut height) until
+they approve. Then render the final reference: `render.py scene.yaml work day` (128 samples).
+
+## Step 3 — lights (loop)
+
+Ask where the lights are: per light its position (ideally on the floor plan — invite the user
+to mark lights on it), height, kind, and **which switch** it is on (lamps on one switch form
+one light layer). Kinds: `point` (visible bulb/lamp head), `up` (uplight), `down` (ceiling
+spot; the ceiling is cut away so the bulb is hidden), `hidden` (light without a visible
+source, e.g. an LED strip). Windows that should glow from a room behind them get
+`lit_by: <switch>` on the opening. Add them under `lights:` in `scene.yaml`, then:
+
+```
+python scripts/render.py scene.yaml work night_on --samples 32
+python scripts/scene.py label scene.yaml work/export work/render_night_on_view.png work/lights.png
+```
+Show both (the label image names every light and its switch). Loop until approved. Then
+render the passes (one per switch; a few minutes):
+```
+python scripts/render.py scene.yaml work passes --samples 64
+```
+
+## Step 4 — the day prompt
+
+```
+python scripts/prompts.py scene.yaml out/prompts.md --photos "<label>: <file>; ..."
+```
+Tell the user briefly what to feed the image model, in this order:
+1. **System instructions** (if the model has a field for them) — from `prompts.md`;
+2. **the Blender render** `work/render_day_view.png` as the first image;
+3. **the photos** (privacy-cleaned) as the next images;
+4. **the day prompt** from `prompts.md`.
+Only the day image is made here. Ask the user to bring back the result (a file path).
+
+## Step 5 — align and light the day image
+
+```
+python scripts/deliver.py scene.yaml <generated day> work/day.png          # to the output frame
+python scripts/align.py work/render_day.png work/day.png work/align_day.npz work/align_day.png
+```
+Look at `work/align_day.png` (green = render edges, red = generated, yellow = both) and the
+printed numbers. Good: edge correlation after the local warp ≥ ~0.45 and the overlay's main
+lines (floor edges, wall tops, big furniture) coincide.
+
+If they do not (the image model changed the angle or proportions — common), **adapt the
+Blender side to the image**, not the other way round:
+1. `python scripts/scene.py candidates scene.yaml work/export work/render_day_view.png work/cand.png work/cand.json`
+   numbers 3D corner points on the render;
+2. find 8–16 of them in the generated image (spread out, different heights; use
+   `python scripts/grid.py work/day.png work/day_grid.png` and `--crop` to read pixels);
+   write `work/keypoints.json` as `[{"name", "p": [x, y, z], "px": [u, v]}]`;
+3. `python scripts/fit_camera.py scene.yaml work/day.png work/keypoints.json work/fit.png`
+   writes `scene.fit.json` (camera + proportions); check `work/fit.png`;
+4. re-render `day` and `passes` (they now use the fit), then `align.py ... --same-frame`.
+If the image model really moved or dropped an object, either fix the scene (it was right in
+the image) or give the user a fix prompt (it was right in the scene) — ask which.
+
+Then the lights:
+```
+python scripts/light_passes.py work work/day.png work/align_day.npz out --name day
+```
+Show `out/day_on.webp` and, when asked, `out/passes/day/preview_<switch>.png`. Tune with
+`--gain <switch>=F` (or `lamp=` / `window=` for all), `--strength F` for the baked image.
+Loop until approved.
+
+## Step 6 — the night prompt
+
+Give the night prompt from `out/prompts.md`; the user attaches **only the approved day
+image** (the raw generated file, not the delivered one). If you still know where that file is,
+say which file to attach. Ask for the result.
+
+## Step 7 — align and light the night image
+
+```
+python scripts/deliver.py scene.yaml <generated night> work/night.png
+python scripts/align.py work/render_day.png work/night.png work/align_night.npz work/align_night.png
+python scripts/light_passes.py work work/night.png work/align_night.npz out --name night --day work/day.png
+```
+(Add `--same-frame` to align when a fit was used.) The night image gets its own alignment: the
+image model shifts things slightly between day and night. `--day` takes the surface colours
+from the day image (the night one is too dark to read them). Show `out/night_on.webp`; loop
+on gains until approved.
+
+**What good looks like** (judge it yourself before showing): warm pools of light around each
+lamp that fade out, surfaces keep their texture and colour, nothing burnt to flat white, dark
+corners stay dark. Too bright → `--strength 0.5` or `--gain <switch>=0.6` for the loudest
+switch; too flat → raise them. By day the lights should be a subtle glow, not a night scene.
+
+**Done.** Show the four images side by side, list the files in `out/`, and explain in one
+sentence what `passes/` and `lights.json` are for (an app that lights each switch separately:
+stack the light layers additively, opacity = brightness).
+
+## Fix-prompt mode (any time)
+
+When the user brings a generated image that deviates from the render ("the sofa is missing",
+"there are 3 windows instead of 2"): deliver + align it **to scratch names** so the approved
+files are not overwritten (`work/check.png`, `work/align_check.npz`, `work/align_check.png`),
+look at the overlay and both images, name the differences (geometry, counts, and materials
+against the scene's `describe:` words), and write **one** fix prompt per difference:
+
+```
+Edit this image. Keep everything else exactly identical. Only change this: <one fix: what,
+where, how big, how many — e.g. "the low cabinet under the window is 3 doors wide, not 2">.
+```
+Attach the image to fix first and, for a geometry fix, the Blender render second ("make it
+match the second image in <region>"). One fix per edit: image models repaint the whole image
+every turn, so stacking fixes drifts. Order fixes by importance; small curvature or
+perspective differences need no fix (the alignment absorbs them). If a result got worse, go
+back to the previous image instead of patching on.
+
+**Is a camera fit active?** Yes when `scene.fit.json` exists next to `scene.yaml`: then
+renders use it and `align.py` gets `--same-frame`.
+
+## References
+
+- `references/scene-schema.md` — the scene file: objects, materials, lights, camera, fit.
+- `references/troubleshooting.md` — alignment failures, light tuning, common image-model drift.
