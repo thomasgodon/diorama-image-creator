@@ -293,6 +293,12 @@ def flat(name, color, emit=0.0):
     return m
 
 
+# objects with `passes: false` are left out: a lampshade or fixture the generated image draws in
+# another spot would block the view and cast a shadow, so a dark patch shows next to the drawn lamp
+for ob in [o for o in bpy.data.objects if o.type == "MESH"]:
+    if MATS.get(mat_key(ob), {}).get("passes") is False:
+        bpy.data.objects.remove(ob, do_unlink=True)
+
 WHITE, BLACK = flat("p_white", (0.8, 0.8, 0.8)), flat("p_black", (0, 0, 0))
 WIN_EMIT, MASK_EMIT = flat("p_win", (0, 0, 0), 6.0), flat("p_mask", (0, 0, 0), 1.0)
 meshes = [o for o in bpy.data.objects if o.type == "MESH"]

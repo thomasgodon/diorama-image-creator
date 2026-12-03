@@ -103,7 +103,10 @@ to mark lights on it), height, kind, and **which switch** it is on (lamps on one
 one light layer). Kinds: `point` (visible bulb/lamp head), `up` (uplight), `down` (ceiling
 spot; the ceiling is cut away so the bulb is hidden), `hidden` (light without a visible
 source, e.g. an LED strip). Windows that should glow from a room behind them get
-`lit_by: <switch>` on the opening. Add them under `lights:` in `scene.yaml`, then:
+`lit_by: <switch>` on the opening. A lamp inside a shade or pendant: mark the shade object
+`passes: false` and the light `kind: hidden` — otherwise the shade, drawn slightly elsewhere by
+the image model, leaves a dark patch beside the lamp once the lights are on. Add them under
+`lights:` in `scene.yaml`, then:
 
 ```
 python scripts/render.py scene.yaml work night_on --samples 32

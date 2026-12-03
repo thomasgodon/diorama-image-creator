@@ -51,6 +51,15 @@
 - **A light in the wrong place**: fix its `at` in `scene.yaml`, check with
   `scene.py label`, re-render `passes`, rerun `light_passes`.
 - **A switch has 0 % coverage**: its lights are outside the view; leave it out.
+- **A dark patch next to a lamp (looks like a shadow), only with lights on**: a model object at the
+  lamp (shade, pendant) sits a bit beside the lamp the image draws and blocks the light pass there.
+  It shows in every layer that lights the area, not only the lamp's own. Mark the object
+  `passes: false`, give its light `kind: hidden`, re-render `passes`, rerun `light_passes`.
+  Find it by comparing `preview_<switch>.png` per switch: the switch whose preview shows the
+  patch is the one to look at, not always the lamp's own.
+- **Whole-floor / cut-away views far too bright**: many lights add up over a large area; start
+  with `--gain lamp=0.3` and tune per switch. Users judge brightness on the device, not in the
+  preview: ask after they have seen it there.
 
 ## Blender
 

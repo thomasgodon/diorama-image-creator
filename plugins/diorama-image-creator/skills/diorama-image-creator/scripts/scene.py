@@ -83,12 +83,14 @@ class Scene:
         self._build()
 
     # ------------------------------------------------------------ primitives
-    def _mat(self, name, lit_by=None):
+    def _mat(self, name, lit_by=None, passes=True):
         if name not in self.mats:
             raise SystemExit(f"unknown material '{name}': add it under materials: or use a preset "
                              f"({', '.join(sorted(PRESETS))})")
         key = f"{name}__{lit_by}" if lit_by else name
-        self.used[key] = (name, lit_by)
+        if not passes:                  # own mesh group, so the light passes can leave it out
+            key += "__nopass"
+        self.used[key] = (name, lit_by, passes)
         return key
 
     def tri(self, a, b, c, m):
@@ -298,8 +300,9 @@ class Scene:
                     r_ = q["rect"]
                     q["rect"] = [r_[0] + dx, r_[1] + dy, r_[2] + dx, r_[3] + dy]
                 n0 = len(self.tris)
-                m = self._mat(q.get("material", default), q.get("lit_by"))
-                top = self._mat(q["top"]) if q.get("top") else None
+                ps = q.get("passes", True)
+                m = self._mat(q.get("material", default), q.get("lit_by"), ps)
+                top = self._mat(q["top"], None, ps) if q.get("top") else None
                 if t == "box":
                     cx, cy, z0 = q["at"][0], q["at"][1], (q["at"][2] if len(q["at"]) > 2 else 0.0)
                     self.obox(cx, cy, z0, *q["size"], q.get("rot", 0), m, top)
@@ -345,7 +348,7 @@ class Scene:
 
     def switches(self):
         sw = list(OrderedDict.fromkeys(l["switch"] for l in self.lights()))
-        for key, (_, lit) in self.used.items():
+        for key, (_, lit, _p) in self.used.items():
             if lit and lit not in sw:
                 sw.append(lit)
         return sw
@@ -461,11 +464,12 @@ def export(sc, outdir, W, H, fit):
                 fh.write(f"f {vi} {vi + 1} {vi + 2}\n")
                 vi += 3
     mats = {}
-    for key, (base, lit) in sc.used.items():
+    for key, (base, lit, passes) in sc.used.items():
         m = dict(sc.mats[base])
         m["color"] = list(hex_rgb(m["color"]))
         m["base"] = base
         m["lit_by"] = lit
+        m["passes"] = passes
         mats[key] = m
     with open(os.path.join(outdir, "scene.mtl"), "w") as fh:
         for key, m in mats.items():

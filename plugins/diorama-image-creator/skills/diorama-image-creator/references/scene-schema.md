@@ -30,7 +30,15 @@ lights: [...]
 Every object: `type`, optional `name` (shown in labels and the prompt inventory), `material`,
 `region` (groups the inventory: "No other objects in <region> than these"), `describe` (words
 for the prompt, e.g. "white low sideboard with 3 doors"), `lit_by: <switch>` (the object glows
-with that switch; mostly glass), `repeat`.
+with that switch; mostly glass), `passes: false` (left out of the light passes, see below),
+`repeat`.
+
+**`passes: false`** — for lampshades, pendants and other fixtures right at a light. The image
+model rarely draws them in exactly the same spot as the model, and in a light pass the model's
+copy blocks the view of what is behind it, so a dark patch appears next to the lamp the image
+draws (in that light's layer and in every other layer that lights the area). The object still
+renders in `day`/`night`, so the image model sees it. Give the light inside such a shade
+`kind: hidden`, or its bulb glows beside the drawn lamp.
 
 | type | fields | notes |
 |---|---|---|
