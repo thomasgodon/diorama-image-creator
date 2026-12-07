@@ -15,15 +15,23 @@ write the axis convention in `meta.notes` ("X = window wall left->right, Y = fro
 
 ```yaml
 meta: {name: living room, kind: indoor, notes: "..."}   # kind: indoor | outdoor
-output: {width: 2560, height: 1600, background: "#12121b"}
+output: {width: 2560, height: 1600, background: "#16101a"}
 camera: {az: 20, el: 38, fov: 32}
-style: "a lightly stylised 3D miniature diorama of ..."
+style_words: "polished 3D game art of a cosy ..."   # optional: short style line in the day prompt
+style: "Style: ..."                    # optional: replaces the whole default style paragraph
 sun: {dir: [-0.5, -0.4, 0.8]}         # optional: direction towards the sun
 materials: {...}                       # optional overrides / additions
 objects: [...]
 lights: [...]
 ```
-`output.background_words` (optional) replaces the background sentence in the prompts.
+`output.background_words` (optional) replaces the background sentence in the prompts. Keep the
+background plain (no gradient, no glow): alignment finds the room by its silhouette.
+
+**Style.** By default the system instructions open with a style paragraph for a polished 3D
+video-game diorama look (`STYLE` in `scripts/prompts.py`). `style:` replaces that paragraph
+(write a full paragraph: shapes, materials, plants, light, colour, what to avoid);
+`style_words:` replaces the short summary in the day prompt (repeated there because some
+models give system instructions little weight). Leave both out for the default.
 
 ## Objects
 

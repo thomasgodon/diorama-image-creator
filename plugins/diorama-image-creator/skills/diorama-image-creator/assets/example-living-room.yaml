@@ -5,11 +5,11 @@ meta:
   name: living room
   kind: indoor            # indoor | outdoor
   notes: "X = window wall left->right, Y = front->back, origin = front-left inside corner"
-output: {width: 2560, height: 1600, background: "#12121b"}
+output: {width: 2560, height: 1600, background: "#16101a"}
 camera: {az: 20, el: 38, fov: 32}
-style: >-
-  a lightly stylised 3D miniature diorama of a cosy Scandinavian living room, soft global
-  illumination, clean premium smart-home app look
+style_words: >-
+  polished stylised 3D video game art of a cosy Scandinavian living room, a tabletop miniature
+  diorama with crisp clean shapes, real materials and soft warm light
 
 materials:
   sofa: {like: fabric, color: "#6d7a86"}

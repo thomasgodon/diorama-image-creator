@@ -1,7 +1,7 @@
 """Generate the prompt pack for the image model from the scene file.
 
 usage: python prompts.py <scene.yaml> <out.md> [--photos "front: photo1.jpg; window wall: photo2.jpg"]
-Writes system instructions, the day prompt (step 4), an optional night prompt (step 6 makes
+Writes system instructions (style paragraph + rules), the day prompt (step 4), an optional night prompt (step 6 makes
 the night in Blender by default) and the
 fix-prompt template. The object inventory with counts comes from the scene file, so nothing
 is forgotten and the counts stay stable.
@@ -26,10 +26,25 @@ meta = d.get("meta") or {}
 outp = d.get("output") or {}
 kind = meta.get("kind", "indoor")
 name = meta.get("name", "the room")
-style = d.get("style") or ("a lightly stylised 3D miniature diorama, soft global illumination, "
-                           "clean premium smart-home app look, realistic materials, subtle depth of field off")
-bg_words = outp.get("background_words", "a plain, even, very dark navy background with no texture, "
-                    "no floor shadow plane, no vignette objects")
+STYLE = """Style: polished stylised 3D video game art, like a high-end city-builder or
+life-sim game, seen from above at an angle (keep the render's camera exactly). A tabletop miniature diorama on a
+thin {base}, cut clean at the edges, floating in the dark. Clean, slightly
+simplified shapes with crisp straight edges and softly bevelled corners. Real
+materials as game-engine textures: brick with visible joints, clay roof tiles,
+wood grain, fabric, gravel. Detailed but tidy: no grime, no wear, no clutter.
+Plants full and lush, foliage as clear leaf clusters, grasses as soft tufts.
+Soft global illumination, gentle ambient occlusion, a warm low key light with a
+subtle golden rim light on edges, soft short shadows. Rich natural colours with a
+slightly warm grade. No depth of field, lens flare, film grain or photo noise.
+Not a photograph and not a cartoon: real-time game graphics."""
+# style: the full style paragraph (system instructions); style_words: the short line in the day prompt
+style = (d.get("style") or STYLE.format(base="floor slab" if kind == "indoor" else "slab of soil")).strip()
+if not style.lower().startswith("style:"):
+    style = "Style: " + style
+style_words = (d.get("style_words") or "polished stylised 3D video game art, a tabletop miniature diorama "
+               "with crisp clean shapes, real materials, lush plants and soft warm light").strip()
+bg_words = outp.get("background_words", "a plain, even, very dark plum-black background with no texture, "
+                    "no gradient, no glow, no floor shadow plane, no vignette objects")
 W, H = scn.output_size(sc)
 cut = (" The walls on the camera side are cut low like an architectural cut-away model; keep them "
        "exactly that low, with a clean flat cut top." if kind == "indoor" else "")
@@ -55,9 +70,14 @@ Before attaching photos: crop each one to the part the render shows (cut away ca
 neighbours, clutter) and crop or blur faces, number plates, house numbers and anything private.
 Output size: ask for the widest landscape format the model offers; the skill fits it to {W}x{H}.
 
-## System instructions (if the model has a field for them)
+## System instructions
+
+Paste these into the model's system-instructions field. If it has none, paste them at the top
+of the day prompt.
 
 ```
+{style}
+
 You finish images. The first attached image is an exact 3D render of a real {'room' if kind == 'indoor' else 'place'}
 and it is the truth: keep the camera, the framing, the perspective and the position, size, shape
 and count of every object exactly as in the render. Never add, remove, move or resize anything.
@@ -71,7 +91,7 @@ render disagree on layout, the render wins. {bg_words.capitalize()}. No text, la
 ## Step 4: day prompt
 
 ```
-Turn the first image into {style}.{cut}
+Turn the first image into the style described in the system instructions: {style_words}.{cut}
 Keep every object exactly where it is in the render, same size and shape. Inventory, all of it
 must stay, with these exact counts:
 {chr(10).join(lines)}

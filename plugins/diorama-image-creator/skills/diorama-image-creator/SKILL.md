@@ -67,7 +67,7 @@ already answered. Ask the rest one at a time, proposing a default, in this order
 
 0. **Project folder** (default `./diorama/<room-name>/`); create `input/`, `work/`, `out/`.
 1. **Which room**, indoor or outdoor, and what the image is for (screen size → output
-   width/height, default 2560x1600 landscape; background colour, default near-black `#12121b`).
+   width/height, default 2560x1600 landscape; background colour, default plum-black `#16101a`).
    Defaults can be proposed together in one question ("2560x1600, dark background — OK?").
 2. **A floor plan** with dimensions (photo of a drawing, PDF, sketch with numbers). Without
    one, ask for wall lengths and a sketch.
@@ -78,8 +78,13 @@ already answered. Ask the rest one at a time, proposing a default, in this order
 4. **Heights**: ceiling, windows (sill and top), doors, big furniture.
 5. **Camera**: which side to look from and how high (propose: from the open side, ~35-40°
    down). For indoor rooms, the walls on the camera side are cut low (a cut-away).
-6. **Style** in words (default: "lightly stylised 3D miniature diorama, soft global
-   illumination, premium smart-home app look").
+6. **Style** (default: polished stylised 3D video game art, a tabletop miniature diorama
+   like a high-end city-builder: crisp clean shapes, real materials as game textures, lush
+   plants, soft warm light with a golden rim). The full default paragraph is in
+   `scripts/prompts.py` (`STYLE`) and goes into the system instructions; only write `style:`
+   (full paragraph) or `style_words:` (the short line in the day prompt) in `scene.yaml` when
+   the user wants something else. Style is always in words: never attach an example image,
+   its content leaks into the result.
 
 **When is it enough?** You can write every object as a line in `scene.yaml` with a position
 and size you can justify from the plan, the photos or the user's answer. List what you still
@@ -146,7 +151,8 @@ Before giving the prompt pack, read the day prompt against the render: every ite
 visible in `work/render_day_view.png`. Remove (or model) whatever is not.
 
 Tell the user briefly what to feed the image model, in this order:
-1. **System instructions** (if the model has a field for them) — from `prompts.md`;
+1. **System instructions** — from `prompts.md` (style + rules); if the model has no field for
+   them, paste them at the top of the day prompt;
 2. **the Blender render** `work/render_day_view.png` as the first image;
 3. **the cropped photos** (privacy-cleaned) as the next images;
 4. **the day prompt** from `prompts.md`.

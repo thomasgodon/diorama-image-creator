@@ -54,7 +54,7 @@ print(f"{a.variant} rendered in {time.time() - t0:.0f} s ({dev})")
 if a.variant != "passes":
     from PIL import Image
     im = Image.open(out).convert("RGBA")
-    bg = tuple(int(v * 255) for v in hex_rgb((sc.d.get("output") or {}).get("background", "#12121b")))
+    bg = tuple(int(v * 255) for v in hex_rgb((sc.d.get("output") or {}).get("background", "#16101a")))
     view = Image.new("RGBA", im.size, bg + (255,))
     view.alpha_composite(im)
     vp = out[:-4] + "_view.png"

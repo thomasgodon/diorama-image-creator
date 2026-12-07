@@ -480,7 +480,7 @@ def export(sc, outdir, W, H, fit):
     meta = sc.d.get("meta") or {}
     out = {"camera": cam.blender(), "materials": mats, "lights": lights, "switches": sc.switches(),
            "kind": meta.get("kind", "indoor"), "sun": (sc.d.get("sun") or {}), "fit": fit,
-           "background": (sc.d.get("output") or {}).get("background", "#12121b")}
+           "background": (sc.d.get("output") or {}).get("background", "#16101a")}
     with open(os.path.join(outdir, "scene.json"), "w") as fh:
         json.dump(out, fh, indent=1)
     print(f"exported {outdir}: {len(P)} triangles, {len(mats)} materials, {len(lights)} lights, "
