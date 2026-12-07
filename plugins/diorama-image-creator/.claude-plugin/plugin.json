@@ -1,6 +1,6 @@
 {
   "name": "diorama-image-creator",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Turn a real room or garden into aligned stylised 3D diorama images (day, day+lights, night, night+lights, per-switch light layers) with Blender and your own image model.",
   "author": {
     "name": "thomasgodon"

@@ -51,7 +51,8 @@ photos = [p.strip() for p in a.photos.split(";") if p.strip()]
 md = f"""# Prompt pack: {name}
 
 Attach in this order: **1. the Blender render** (`render_day_view.png`){''.join(f', **{i + 2}. photo** {p}' for i, p in enumerate(photos))}.
-Before attaching photos: crop or blur faces, number plates, house numbers and anything private.
+Before attaching photos: crop each one to the part the render shows (cut away cars, bins,
+neighbours, clutter) and crop or blur faces, number plates, house numbers and anything private.
 Output size: ask for the widest landscape format the model offers; the skill fits it to {W}x{H}.
 
 ## System instructions (if the model has a field for them)
@@ -61,8 +62,10 @@ You finish images. The first attached image is an exact 3D render of a real {'ro
 and it is the truth: keep the camera, the framing, the perspective and the position, size, shape
 and count of every object exactly as in the render. Never add, remove, move or resize anything.
 Your only job is the finish: materials, textures, lighting quality and style. Other attached
-images are photos of the real place: use them only for colours, materials and details of
-objects that are already in the render. {bg_words.capitalize()}. No text, labels, logos or watermarks.
+images are photos of the real place: use them only for colours, materials and textures of
+objects that are already in the render. The photos show more than the render: anything in a
+photo that is not in the render does not exist here. Never draw it, and where a photo and the
+render disagree on layout, the render wins. {bg_words.capitalize()}. No text, labels, logos or watermarks.
 ```
 
 ## Step 4: day prompt
@@ -72,7 +75,9 @@ Turn the first image into {style}.{cut}
 Keep every object exactly where it is in the render, same size and shape. Inventory, all of it
 must stay, with these exact counts:
 {chr(10).join(lines)}
-{('Materials and details (from the photos):' + chr(10) + chr(10).join(desc)) if desc else 'Take the materials and colours from the photos where they show the object.'}
+{('Materials (from the photos):' + chr(10) + chr(10).join(desc)) if desc else 'Take the materials and colours from the photos where they show the object.'}
+The photos are only for materials and colours. Do not add anything from the photos that is not
+in the render: no extra objects, plants, vehicles, bins, decoration or clutter.
 Daylight, every lamp and light fixture switched off, no glowing windows or screens.
 Background: {bg_words}. Landscape image, the whole {'room' if kind == 'indoor' else 'scene'} visible with a small margin.
 ```

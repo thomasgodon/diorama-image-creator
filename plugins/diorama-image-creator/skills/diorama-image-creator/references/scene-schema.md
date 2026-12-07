@@ -29,7 +29,9 @@ lights: [...]
 
 Every object: `type`, optional `name` (shown in labels and the prompt inventory), `material`,
 `region` (groups the inventory: "No other objects in <region> than these"), `describe` (words
-for the prompt, e.g. "white low sideboard with 3 doors"), `lit_by: <switch>` (the object glows
+for the prompt, e.g. "white low sideboard with 3 doors": only the look of the modelled shape,
+never extra items on or around it — "with a vase on top" puts a vase in the image that is not
+in the render), `lit_by: <switch>` (the object glows
 with that switch; mostly glass), `passes: false` (left out of the light passes, see below),
 `repeat`.
 

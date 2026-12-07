@@ -38,6 +38,12 @@ The `references/` files are only needed from step 2 on.
   move on by assumption. If they give feedback, change the scene and re-render.
 - **Never invent geometry.** Anything not measured, drawn on a plan, or visible in a photo is
   asked. A guessed position ends up in every image.
+- **The prompt names only what the render shows.** Every object, plant or detail named in a
+  prompt must be visible in the Blender render. If a photo shows something worth having
+  (a letterbox, a pot, a bench), model it, even as a rough box, so it is in the render; if it is
+  not worth modelling, leave it out of the prompt completely. A thing named in the text but
+  missing from the render gets placed by guesswork, and the model then starts trusting the
+  photos over the render. Photos are material references only, never a source of objects.
 - **Privacy.** You never upload anything. When asking for photos (step 1b), and once more at
   step 4, remind the user to crop or blur faces, number plates, house numbers and documents in
   photos that go to the image model.
@@ -67,7 +73,8 @@ already answered. Ask the rest one at a time, proposing a default, in this order
    one, ask for wall lengths and a sketch.
 3. **Photos**: one from roughly where the camera should stand, plus one per wall/side. Ask for
    them already cleaned (faces, number plates, house numbers, documents cropped or blurred):
-   they may later go to the image model. Save them in `input/`.
+   they may later go to the image model. Save them in `input/`. These are for measuring and
+   placing; the ones that go to the image model get cropped further in step 4.
 4. **Heights**: ceiling, windows (sill and top), doors, big furniture.
 5. **Camera**: which side to look from and how high (propose: from the open side, ~35-40°
    down). For indoor rooms, the walls on the camera side are cut low (a cut-away).
@@ -76,15 +83,20 @@ already answered. Ask the rest one at a time, proposing a default, in this order
 
 **When is it enough?** You can write every object as a line in `scene.yaml` with a position
 and size you can justify from the plan, the photos or the user's answer. List what you still
-cannot place and ask about exactly those; small decoration that will not read at diorama scale
-can be left to the image model (say so). Then summarise the room in a few lines and confirm.
+cannot place and ask about exactly those. For each thing in the photos decide: **model it**
+(a rough box or blob is enough) **or drop it** (it will not appear in the images). There is no
+third option "leave it to the image model": what is not in the render must not be in the prompt
+(see *The prompt names only what the render shows*). Tell the user what you drop. Then
+summarise the room in a few lines and confirm.
 
 ## Step 2 — the Blender block model (loop)
 
 Write `scene.yaml` (format: `references/scene-schema.md`; example:
 `assets/example-living-room.yaml`). Put the origin at a room corner and write the axis
 convention in `meta.notes`. Give objects a `region` (used for the prompt inventory) and a
-`describe` for anything with a distinctive look.
+`describe` for anything with a distinctive look. `describe` says only how the modelled shape
+looks (material, colour, finish, number of doors): "grey fabric sofa", not "grey sofa with
+cushions and a throw". Anything extra it names is not in the render and gets invented.
 
 ```
 python scripts/scene.py check scene.yaml
@@ -123,10 +135,20 @@ python scripts/render.py scene.yaml work passes --samples 64
 ```
 python scripts/prompts.py scene.yaml out/prompts.md --photos "<label>: <file>; ..."
 ```
+**Pick and crop the photos first.** The image model copies what it sees in photos, so a
+photo with a car, bins, a neighbour's house or clutter that is not in the render invites it into
+the image. Per photo: crop it to the part the render shows; leave out anything that only shows
+things outside the render. One photo per material group (facade, floor, garden, furniture) is
+enough; fewer, tighter photos drift less. Propose the crops to the user (or make them with
+Pillow into `input/prompt/`) and use those files in `--photos`.
+
+Before giving the prompt pack, read the day prompt against the render: every item in it must be
+visible in `work/render_day_view.png`. Remove (or model) whatever is not.
+
 Tell the user briefly what to feed the image model, in this order:
 1. **System instructions** (if the model has a field for them) — from `prompts.md`;
 2. **the Blender render** `work/render_day_view.png` as the first image;
-3. **the photos** (privacy-cleaned) as the next images;
+3. **the cropped photos** (privacy-cleaned) as the next images;
 4. **the day prompt** from `prompts.md`.
 Only the day image is made here. Ask the user to bring back the result (a file path).
 
@@ -213,7 +235,12 @@ Edit this image. Keep everything else exactly identical. Only change this: <one 
 where, how big, how many — e.g. "the low cabinet under the window is 3 doors wide, not 2">.
 ```
 Attach the image to fix first and, for a geometry fix, the Blender render second ("make it
-match the second image in <region>"). One fix per edit: image models repaint the whole image
+match the second image in <region>").
+
+**Something copied from a photo** (an object that is in a photo but not in the render): fix
+prompt "Remove the <thing> at <where>; it is not in the second image. Fill the spot with the
+<surrounding material>." with the render attached second. Then crop that thing out of the
+photo (or drop the photo) for any next generation, and check that no prompt line names it. One fix per edit: image models repaint the whole image
 every turn, so stacking fixes drifts. Order fixes by importance; small curvature or
 perspective differences need no fix (the alignment absorbs them). If a result got worse, go
 back to the previous image instead of patching on.

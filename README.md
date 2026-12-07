@@ -20,7 +20,8 @@ can light each lamp on its own.
 4. **Lights**: you tell (or mark on the plan) where the lights are and which switch they are
    on; Blender renders them, you approve.
 5. **Day prompt**: the skill writes the prompt pack; you run your own image model (Gemini,
-   ChatGPT, ...) with the Blender render + your photos.
+   ChatGPT, ...) with the Blender render + your photos. The prompt names only what the render
+   shows, and the photos are cropped to it: they set the materials, never add objects.
 6. **Align + light the day image**: the Blender model is aligned (and if needed re-fitted) to
    the generated image, and the lights are laid onto it.
 7. **Night in Blender**: the approved day image is relit to night with the Blender night/day
